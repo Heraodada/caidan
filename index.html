@@ -116,16 +116,86 @@ body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;backgr
 /* ===== Responsive ===== */
 @media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}.grid,.today-menu,.history-section{max-width:800px;margin-left:auto;margin-right:auto}}
 @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr);gap:20px}.grid,.today-menu,.history-section{max-width:1100px}}
+/* ===== Sync Panel ===== */
+.sync-btn{position:absolute;top:16px;right:16px;z-index:2;background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.4);color:white;padding:6px 14px;border-radius:20px;font-size:0.78em;cursor:pointer;font-family:inherit;backdrop-filter:blur(4px);display:flex;align-items:center;gap:4px}
+.sync-btn:active{background:rgba(255,255,255,0.3)}
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sync-dot.on{background:#4ade80}
+.sync-dot.off{background:#f87171}
+.sync-panel{margin:12px 16px 0;background:white;border-radius:14px;padding:16px;box-shadow:0 4px 20px var(--shadow);display:none}
+.sync-panel.show{display:block}
+.sync-panel h4{font-size:0.95em;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.sync-close{background:none;border:none;font-size:1.2em;color:#999;cursor:pointer}
+.sync-row{margin-bottom:12px}
+.sync-row label{display:block;font-size:0.8em;color:var(--text-light);margin-bottom:4px;font-weight:600}
+.sync-row input{width:100%;padding:10px 12px;border:1.5px solid var(--warm-dark);border-radius:10px;font-size:0.85em;font-family:inherit;outline:none;transition:0.2s}
+.sync-row input:focus{border-color:var(--primary)}
+.sync-actions{display:flex;gap:8px;margin-top:14px}
+.sync-actions button{flex:1;padding:10px;border:none;border-radius:10px;font-size:0.85em;font-weight:600;cursor:pointer;font-family:inherit;transition:0.2s}
+.btn-sync-save{background:var(--green);color:white}
+.btn-sync-load{background:var(--warm);color:var(--text);border:1.5px solid var(--warm-dark)!important}
+.btn-sync-test{background:var(--primary);color:white}
+.sync-status{margin-top:10px;font-size:0.78em;color:var(--text-light);text-align:center}
+.sync-help{font-size:0.72em;color:var(--text-light);margin-top:8px;line-height:1.5}
+.sync-help a{color:var(--primary)}
+/* ===== Sync status bar ===== */
+.sync-bar{margin:10px 16px 0;background:white;border-radius:10px;padding:8px 14px;font-size:0.78em;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 6px rgba(0,0,0,0.06)}
+.sync-bar .left{display:flex;align-items:center;gap:6px}
+.sync-bar .dot{width:8px;height:8px;border-radius:50%}
+.sync-bar .dot.on{background:#4ade80}
+.sync-bar .dot.off{background:#f87171}
+.sync-bar .dot.loading{background:#facc15;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-bar button{background:none;border:1.5px solid var(--warm-dark);border-radius:8px;padding:3px 10px;font-size:0.85em;cursor:pointer;color:var(--text-light);font-family:inherit}
+.sync-bar button:active{background:var(--warm)}
+
 </style>
 </head>
 <body>
 
 <!-- Header -->
 <div class="header">
+  
   <h1>🍳 今天吃什么</h1>
   <p class="subtitle">选好菜品 · 看好做法 · 开做</p>
   <div class="deco-line"></div>
 </div>
+
+<!-- Sync status bar -->
+<div class="sync-bar" id="syncBar">
+  <div class="left"><span class="dot loading" id="syncDot"></span><span id="syncText">正在连接...</span></div>
+  <div style="display:flex;gap:6px">
+    <button onclick="forceSync()">🔄</button>
+    <button onclick="toggleSync()">⚙️</button>
+  </div>
+</div>
+
+<!-- Sync Settings Panel -->
+<div class="sync-panel" id="syncPanel">
+  <h4>⚙️ 同步设置 <button class="sync-close" onclick="toggleSync()">✕</button></h4>
+  <div class="sync-row">
+    <label>GitHub Token</label>
+    <input type="password" id="setToken" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
+  </div>
+  <div class="sync-row">
+    <label>Gist ID（首次留空，自动生成）</label>
+    <input type="text" id="setGist" placeholder="留空即可" autocomplete="off">
+  </div>
+  <div class="sync-actions">
+    <button class="btn-sync-save" onclick="saveSyncCfg()">💾 保存配置</button>
+  </div>
+  <div class="sync-help">
+    <strong>设置方法（只需一个人操作一次）：</strong><br>
+    1. 去 <a href="https://github.com/settings/tokens?type=beta" target="_blank">GitHub 创建 Token</a>，权限勾 Gists → Read and write<br>
+    2. 把 Token 粘贴到上面，Gist ID 留空，点「保存配置」<br>
+    3. 自动生成 Gist，把页面 URL（带 #gistId）发给对方<br>
+    4. 对方打开链接 → 自动同步 ✅<br>
+    <br>
+    <strong>对方需要做什么？</strong><br>
+    什么都不用做！打开你发的链接就行。
+  </div>
+</div>
+
 
 <!-- Category Bar -->
 <div class="cat-bar" id="catBar">
@@ -303,6 +373,8 @@ function confirmPlan(){
   selected.clear();saveSel();
   closePlan();showToast("🎉 今日菜单已确认！");
   renderToday();renderHistory();renderGrid();
+  // Auto-sync to cloud
+  syncToCloud();
   setTimeout(()=>document.getElementById("todayArea").scrollIntoView({behavior:"smooth",block:"start"}),300);
 }
 
@@ -391,8 +463,97 @@ document.querySelectorAll(".cat-tab").forEach(tab=>{
   });
 });
 
-// Init
-renderToday();renderHistory();renderGrid();
+// ===== GitHub Gist 云端同步 =====
+// 只需要一个人的 GitHub Token，对方不需要任何账号
+// 设置方式：打开页面 → 点「设置」→ 填入 Token → 完成
+const GIST_DESC = "menu-sync-data";
+let gistId = localStorage.getItem("gist_id") || "";
+let syncToken = localStorage.getItem("sync_token") || "";
+let pollTimer = null;
+
+function gistAPI(method, body) {
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (syncToken) headers["Authorization"] = "Bearer " + syncToken;
+  if (body) headers["Content-Type"] = "application/json";
+  let url = "https://api.github.com/gists";
+  if (gistId) url += "/" + gistId;
+  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(r => {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  });
+}
+
+function syncToCloud() {
+  if (!syncToken) return;
+  const data = { history: JSON.parse(localStorage.getItem("menu_history") || "[]"), selected: [...selected], ts: Date.now() };
+  const dot = document.getElementById("syncDot"), text = document.getElementById("syncText");
+  const body = { description: GIST_DESC, files: { "menu.json": { content: JSON.stringify(data, null, 2) } }, public: true };
+
+  gistAPI(gistId ? "PATCH" : "POST", body).then(res => {
+    if (!gistId) { gistId = res.id; localStorage.setItem("gist_id", gistId); }
+    dot.className = "dot on"; text.textContent = "✅ 已同步";
+  }).catch(e => { console.error(e); dot.className = "dot off"; text.textContent = "❌ 同步失败"; });
+}
+
+function loadFromCloud() {
+  if (!gistId) return Promise.resolve();
+  const dot = document.getElementById("syncDot"), text = document.getElementById("syncText");
+  dot.className = "dot loading"; text.textContent = "正在同步...";
+
+  // Public gist: read without auth
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (syncToken) headers["Authorization"] = "Bearer " + syncToken;
+
+  return fetch("https://api.github.com/gists/" + gistId, { headers }).then(r => r.json()).then(res => {
+    const file = Object.values(res.files)[0];
+    const data = JSON.parse(file.content);
+    const local = JSON.parse(localStorage.getItem("menu_history") || "[]");
+    const localTs = local.length ? (local[0].ts || 0) : 0;
+    if ((data.ts || 0) > localTs) {
+      if (data.history) localStorage.setItem("menu_history", JSON.stringify(data.history));
+      if (data.selected) { selected = new Set(data.selected); saveSel(); }
+      renderToday(); renderHistory(); renderGrid(); showToast("🔄 已同步");
+    }
+    dot.className = "dot on"; text.textContent = "✅ 已连接（自动同步）";
+  }).catch(e => { console.error(e); document.getElementById("syncDot").className = "dot off"; document.getElementById("syncText").textContent = "❌ 连接失败"; });
+}
+
+function forceSync() { loadFromCloud().then(() => syncToCloud()); }
+
+function startPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = setInterval(loadFromCloud, 15000); }
+
+// 设置面板
+function toggleSync() {
+  const panel = document.getElementById("syncPanel");
+  panel.classList.toggle("show");
+  document.getElementById("setToken").value = syncToken;
+  document.getElementById("setGist").value = gistId;
+}
+function saveSyncCfg() {
+  syncToken = document.getElementById("setToken").value.trim();
+  gistId = document.getElementById("setGist").value.trim();
+  localStorage.setItem("sync_token", syncToken);
+  localStorage.setItem("gist_id", gistId);
+  document.getElementById("syncPanel").classList.remove("show");
+  if (syncToken) { syncToCloud(); setTimeout(loadFromCloud, 1000); startPolling(); }
+  showToast("✅ 配置已保存");
+}
+
+// 初始化
+(function() {
+  const dot = document.getElementById("syncDot"), text = document.getElementById("syncText");
+  if (syncToken && gistId) {
+    dot.className = "dot loading"; text.textContent = "正在连接...";
+    loadFromCloud().then(() => { syncToCloud(); startPolling(); });
+  } else if (syncToken) {
+    dot.className = "dot loading"; text.textContent = "首次使用...";
+    syncToCloud();
+    setTimeout(() => { loadFromCloud(); startPolling(); }, 2000);
+  } else {
+    dot.className = "dot off"; text.textContent = "未配置（点右侧设置）";
+  }
+})();
+
 </script>
 </body>
 </html>
