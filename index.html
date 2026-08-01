@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🍳 今天吃什么</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--primary:#d4451a;--primary-light:#ff6b45;--warm:#f8f0e3;--warm-dark:#e8d5b8;--text:#2c1810;--text-light:#6b4c3b;--gold:#c8a45c;--green:#4a7c59;--shadow:rgba(44,24,16,0.12);--safe-bottom:env(safe-area-inset-bottom,0px)}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--warm);color:var(--text);min-height:100vh;min-height:100dvh;-webkit-font-smoothing:antialiased;padding-bottom:80px}
+
+/* ===== Header ===== */
+.header{background:linear-gradient(135deg,var(--primary) 0%,#8b1a1a 100%);color:white;text-align:center;padding:36px 16px 28px;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,0.05) 0%,transparent 60%);animation:shimmer 8s ease-in-out infinite}
+@keyframes shimmer{0%,100%{transform:translateX(-30%) translateY(-30%)}50%{transform:translateX(10%) translateY(10%)}}
+.header h1{font-size:1.6em;font-weight:700;letter-spacing:4px;text-shadow:2px 2px 4px rgba(0,0,0,0.3);position:relative;z-index:1}
+.header .subtitle{font-size:0.85em;opacity:0.85;margin-top:6px;letter-spacing:1px;position:relative;z-index:1}
+.header .deco-line{width:40px;height:2px;background:var(--gold);margin:12px auto 0;border-radius:2px;position:relative;z-index:1}
+
+/* ===== Category Bar ===== */
+.cat-bar{display:flex;gap:8px;padding:12px 16px;background:white;box-shadow:0 2px 12px var(--shadow);position:sticky;top:0;z-index:100;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cat-bar::-webkit-scrollbar{display:none}
+.cat-tab{flex-shrink:0;padding:7px 16px;border:1.5px solid var(--warm-dark);background:var(--warm);color:var(--text-light);border-radius:20px;cursor:pointer;font-size:0.85em;font-weight:500;transition:all 0.2s;white-space:nowrap;font-family:inherit}
+.cat-tab.active{background:var(--primary);color:white;border-color:var(--primary)}
+
+/* ===== Today Menu Card ===== */
+.today-menu{margin:16px 16px 0;background:white;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px var(--shadow)}
+.today-header{background:linear-gradient(135deg,var(--green) 0%,#2d5a3a 100%);color:white;padding:18px 16px;display:flex;justify-content:space-between;align-items:center}
+.today-header h3{font-size:1.1em;font-weight:700}
+.today-header .date{font-size:0.82em;opacity:0.85;margin-top:2px}
+.today-header .badge{background:rgba(255,255,255,0.2);padding:4px 12px;border-radius:14px;font-size:0.82em;font-weight:600;white-space:nowrap}
+.today-body{padding:16px}
+.today-dish{padding:14px 0;border-bottom:1px solid #f0e8dd}
+.today-dish:last-child{border-bottom:none}
+.today-dish-name{font-size:1em;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.today-dish-ings{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;padding-left:24px}
+.today-ing-tag{padding:2px 8px;background:var(--warm);border:1px solid var(--warm-dark);border-radius:10px;font-size:0.75em;color:var(--text-light)}
+.today-steps-title{font-size:0.82em;font-weight:600;color:var(--text-light);margin-bottom:4px;padding-left:24px}
+.today-dish-steps ol{padding-left:40px;font-size:0.82em;line-height:1.7;color:var(--text-light)}
+.today-dish-steps li{margin-bottom:1px}
+.today-footer{padding:12px 16px;background:var(--warm);display:flex;justify-content:flex-end}
+
+/* ===== History ===== */
+.history-section{margin:12px 16px 0}
+.history-section h4{font-size:0.95em;font-weight:700;color:var(--text-light);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.history-card{background:white;border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 10px var(--shadow);cursor:pointer;transition:transform 0.2s}
+.history-card:active{transform:scale(0.98)}
+.history-card .hist-date{font-weight:700;font-size:0.95em}
+.history-card .hist-weekday{font-size:0.75em;color:var(--text-light)}
+.history-card .hist-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.history-card .hist-tag{padding:2px 8px;background:var(--warm);border-radius:8px;font-size:0.72em;color:var(--text-light)}
+.history-card .hist-del{float:right;background:none;border:none;color:#ccc;font-size:16px;cursor:pointer;line-height:1}
+.history-card .hist-del:active{color:var(--primary)}
+
+/* ===== Grid ===== */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+
+/* ===== Card ===== */
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px var(--shadow);transition:transform 0.2s}
+.card:active{transform:scale(0.97)}
+.card-img-wrap{overflow:hidden;position:relative}
+.card-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eee}
+.card-tag{position:absolute;top:6px;left:6px;padding:2px 8px;border-radius:12px;font-size:0.65em;font-weight:600;color:white;z-index:2}
+.card-tag-hot{background:var(--primary)}
+.card-tag-new{background:var(--green)}
+.card-tag-chef{background:var(--gold)}
+.card-body{padding:10px 10px 12px}
+.card-name{font-size:0.95em;font-weight:700;margin-bottom:4px;line-height:1.3}
+.card-tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}
+.tag{display:inline-block;padding:1px 6px;background:var(--warm);border:1px solid var(--warm-dark);border-radius:8px;font-size:0.65em;color:var(--text-light)}
+.btn-recipe{display:block;width:100%;padding:6px 0;background:var(--green);color:white;border:none;border-radius:8px;font-size:0.75em;font-weight:600;cursor:pointer;text-align:center;transition:all 0.2s;font-family:inherit}
+.btn-recipe:active{transform:scale(0.95)}
+.btn-recipe.open{background:#3a6249}
+.btn-select{display:block;width:100%;padding:6px 0;border:1.5px solid var(--primary);background:transparent;color:var(--primary);border-radius:8px;font-size:0.75em;font-weight:600;cursor:pointer;margin-top:6px;text-align:center;transition:all 0.2s;font-family:inherit}
+.btn-select:active{transform:scale(0.95)}
+.btn-select.selected{background:var(--primary);color:white}
+.recipe-box{max-height:0;overflow:hidden;transition:max-height 0.35s ease;padding:0 10px}
+.recipe-box.open{max-height:600px;padding:8px 10px 10px;background:var(--warm);border-radius:8px;margin-top:6px}
+.recipe-box ol{padding-left:18px;font-size:0.75em;color:var(--text-light);line-height:1.7}
+.recipe-box li{margin-bottom:2px}
+
+/* ===== Floating Plan Button ===== */
+.plan-float{position:fixed;bottom:24px;right:24px;z-index:1000}
+.plan-float-btn{width:64px;height:64px;border-radius:50%;background:var(--green);color:white;border:none;cursor:pointer;font-size:1.8em;box-shadow:0 6px 24px rgba(74,124,89,0.4);transition:all 0.3s;position:relative}
+.plan-float-btn:active{transform:scale(1.1)}
+.plan-badge{position:absolute;top:-4px;right:-4px;background:var(--primary);color:white;min-width:24px;height:24px;border-radius:12px;font-size:0.5em;display:flex;align-items:center;justify-content:center;font-weight:700;padding:0 4px}
+.plan-badge.empty{display:none}
+
+/* ===== Plan Panel ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2000;opacity:0;pointer-events:none;transition:0.3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.plan-panel{position:fixed;bottom:0;left:0;right:0;z-index:2100;background:white;border-radius:16px 16px 0 0;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;transform:translateY(100%);transition:0.35s ease}
+.plan-panel.show{transform:translateY(0)}
+.plan-header{padding:14px 16px;background:var(--green);color:white;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-radius:16px 16px 0 0}
+.plan-header h3{font-size:1em;font-weight:700}
+.btn-close{background:rgba(255,255,255,0.2);border:none;color:white;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.1em;display:flex;align-items:center;justify-content:center}
+.plan-body{overflow-y:auto;padding:16px;flex:1;-webkit-overflow-scrolling:touch}
+.plan-section{margin-bottom:20px}
+.plan-section h4{font-size:0.9em;font-weight:700;color:var(--text-light);margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.plan-dish{display:flex;align-items:center;justify-content:space-between;background:var(--warm);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.plan-dish-name{font-size:0.9em;font-weight:600}
+.plan-dish-cat{font-size:0.72em;color:var(--text-light)}
+.btn-remove{background:none;border:none;color:#ccc;font-size:1.2em;cursor:pointer;padding:4px 8px}
+.btn-remove:active{color:var(--primary)}
+.shop-list{background:var(--warm);border-radius:12px;padding:12px}
+.shop-list .items{display:flex;flex-wrap:wrap;gap:6px}
+.shop-item{padding:4px 12px;background:white;border:1.5px solid var(--green);border-radius:14px;font-size:0.78em;color:var(--green);font-weight:600}
+.plan-confirm{width:100%;padding:14px;background:var(--primary);color:white;border:none;border-radius:12px;font-size:1em;font-weight:700;cursor:pointer;margin-top:16px;transition:0.2s;font-family:inherit;letter-spacing:1px}
+.plan-confirm:active{transform:scale(0.98)}
+.plan-empty{text-align:center;color:#aaa;padding:40px 0;font-size:0.9em}
+
+/* ===== Toast ===== */
+.toast{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%) scale(0.85);background:rgba(44,24,16,0.88);color:white;padding:12px 24px;border-radius:12px;font-size:0.9em;z-index:9999;opacity:0;transition:0.25s;pointer-events:none;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* ===== Responsive ===== */
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}.grid,.today-menu,.history-section{max-width:800px;margin-left:auto;margin-right:auto}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr);gap:20px}.grid,.today-menu,.history-section{max-width:1100px}}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>🍳 今天吃什么</h1>
+  <p class="subtitle">选好菜品 · 看好做法 · 开做</p>
+  <div class="deco-line"></div>
+</div>
+
+<!-- Category Bar -->
+<div class="cat-bar" id="catBar">
+  <div class="cat-tab active" data-cat="all">🔥 全部</div>
+  <div class="cat-tab" data-cat="veg">🥬 素菜</div>
+  <div class="cat-tab" data-cat="meat">🥩 肉类</div>
+  <div class="cat-tab" data-cat="seafood">🐟 海鲜</div>
+  <div class="cat-tab" data-cat="staple">🍜 主食汤羹</div>
+</div>
+
+<!-- Today's Plan -->
+<div id="todayArea"></div>
+
+<!-- History -->
+<div id="historyArea"></div>
+
+<!-- Menu Grid -->
+<div class="grid" id="grid"></div>
+
+<!-- Floating Plan Button -->
+<div class="plan-float">
+  <button class="plan-float-btn" onclick="openPlan()">📋
+    <span class="plan-badge empty" id="planBadge">0</span>
+  </button>
+</div>
+
+<!-- Plan Panel -->
+<div class="overlay" id="overlay" onclick="closePlan()"></div>
+<div class="plan-panel" id="planPanel">
+  <div class="plan-header">
+    <h3>📝 今日菜单计划</h3>
+    <button class="btn-close" onclick="closePlan()">✕</button>
+  </div>
+  <div class="plan-body" id="planBody"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const dishes=[
+// 🥬 素菜类
+{id:1,cat:"veg",name:"酸辣土豆丝",img:"https://thewoksoflife.com/wp-content/uploads/2014/10/potato-stir-fry-2.jpg",ingredients:["黄心土豆2个","干辣椒5个","花椒10粒","蒜3瓣","香醋2勺","盐1茶匙"],steps:["土豆切细丝淘洗3遍至水变清，沥干。","热锅凉油，小火炸香花椒捞出，放干辣椒、蒜末爆香。","转大火倒入土豆丝翻炒1分钟，沿锅边淋1勺香醋。","加盐和剩余香醋翻炒出锅（全程不超过2分钟）。"]},
+{id:2,cat:"veg",name:"手撕包菜",img:"https://www.chinasichuanfood.com/wp-content/uploads/2025/01/cabbage-and-egg-stir-fry-13.webp",ingredients:["圆白菜1颗","五花肉片50g","干辣椒8个","蒜4瓣","蒸鱼豉油2勺","陈醋1勺","白糖半茶匙"],steps:["包菜手撕小块，沥干。","少油煸五花肉至出油微焦，加蒜片、干辣椒爆香。","最大火倒入包菜翻炒至叶片边缘微焦。","淋蒸鱼豉油、陈醋，撒白糖翻炒10秒出锅。"]},
+{id:3,cat:"veg",name:"蒜蓉西兰花",img:"https://www.chinasichuanfood.com/wp-content/uploads/2017/04/garlic-broccoli-stir-fry-5-copy.webp",ingredients:["西兰花1朵","蒜6瓣","盐1茶匙","蚝油1勺"],steps:["西兰花切小朵，淡盐水泡10分钟，焯烫1分半过凉。","蒜末分两份。温油放一半蒜末炒至微黄。","倒入西兰花大火翻炒，加蚝油、盐。","出锅撒生蒜末。"]},
+{id:4,cat:"veg",name:"地三鲜",img:"https://www.chinasichuanfood.com/wp-content/uploads/2018/11/Di-San-Xianth.webp",ingredients:["茄子1根","土豆1个","青椒2个","蒜3瓣","生抽2勺","老抽半勺","白糖1茶匙","淀粉1勺"],steps:["茄子滚刀块撒盐腌10分钟挤水。","宽油六成热分别炸土豆、茄子金黄，青椒过油10秒。","碗汁：生抽、老抽、白糖、淀粉、半碗水。","底油爆蒜末，倒三样和碗汁大火翻炒至浓稠。"]},
+{id:5,cat:"veg",name:"番茄炒蛋",img:"https://www.chinasichuanfood.com/wp-content/uploads/2014/07/tomato-egg-stir-fry-8-scaled.webp",ingredients:["番茄2个","鸡蛋3个","葱花","盐1茶匙","白糖1茶匙","番茄酱1勺"],steps:["鸡蛋滑炒凝固盛出。","番茄去皮切块炒出浓汤，加番茄酱。","倒回鸡蛋，加盐、白糖翻匀吸满汤汁，撒葱花。"]},
+{id:6,cat:"veg",name:"麻婆豆腐",img:"https://www.chinasichuanfood.com/wp-content/uploads/2024/08/Mapo-Tofu-Recipe.webp",ingredients:["嫩豆腐1块","郫县豆瓣酱1.5勺","豆豉10粒","蒜末1勺","姜末半勺","辣椒面1勺","花椒粉","水淀粉3勺"],steps:["豆腐切块冷水加盐煮2分钟捞出。","小火炒豆瓣酱出红油，加豆豉、姜蒜、辣椒面。","加水煮开放豆腐焖3分钟。","分三次淋水淀粉推匀，撒花椒粉、葱花。"]},
+{id:7,cat:"veg",name:"干煸四季豆",img:"https://thewoksoflife.com/wp-content/uploads/2014/11/dry-fried-string-beans-10.jpg",ingredients:["四季豆400g","猪肉末50g","芽菜碎2勺","干辣椒8个","花椒10粒","蒜末1勺","生抽1勺"],steps:["四季豆掰段。五成油温煸至表皮起皱捞出。","底油炒散肉末，加芽菜、干辣椒、花椒、蒜末。","倒四季豆加生抽翻炒出锅。"]},
+{id:8,cat:"veg",name:"蚝油生菜",img:"https://www.chinasichuanfood.com/wp-content/uploads/2021/11/oyster-lettuce-2.jpg",ingredients:["球生菜1颗","蒜4瓣","蚝油2勺","生抽1勺","白糖半茶匙","水淀粉1勺"],steps:["大锅水加盐、油，水开烫生菜10秒捞出装盘。","少油爆蒜末，加蚝油、生抽、白糖、半碗水煮开。","淋水淀粉勾薄芡，淋在生菜上。"]},
+{id:9,cat:"veg",name:"清炒山药木耳",img:"https://www.chinasichuanfood.com/wp-content/uploads/2017/04/garlic-broccoli-stir-fry-5-copy.webp",ingredients:["铁棍山药1根","干木耳1把","胡萝卜半根","蒜2瓣","盐1茶匙","白醋少许"],steps:["木耳泡发撕小朵，山药去皮切片泡醋水防氧化，胡萝卜切片。","焯烫1分钟捞出。","温油爆蒜片，倒所有食材大火快炒1分钟，加盐调味。"]},
+{id:10,cat:"veg",name:"虎皮青椒",img:"https://www.chinasichuanfood.com/wp-content/uploads/2026/07/roasted-pepper-garlic-sauce-15.webp",ingredients:["螺丝椒/线椒8个","蒜3瓣","生抽2勺","陈醋1勺","白糖1茶匙","盐少许"],steps:["青椒去蒂拍扁。","不放油中火干煸按压至表面焦黄虎皮纹。","加油蒜末炒香，淋生抽、陈醋、白糖、盐。","盖盖焖30秒翻匀。"]},
+// 🥩 肉类
+{id:11,cat:"meat",name:"红烧肉",img:"https://thewoksoflife.com/wp-content/uploads/2018/04/chairman-mao-red-braised-pork-4.jpg",ingredients:["带皮五花肉500g","冰糖30g","姜片5片","葱段3根","八角2个","桂皮1块","香叶2片","生抽3勺","老抽1勺","料酒2勺"],steps:["五花肉切块冷水加料酒焯水洗净。","少油加冰糖小火炒至枣红色冒泡，倒五花肉翻炒上色。","加葱姜香料、料酒、生抽、老抽、开水没过肉。","小火炖1小时，挑出香料大火收汁。"]},
+{id:12,cat:"meat",name:"糖醋排骨",img:"https://www.chinasichuanfood.com/wp-content/uploads/2015/11/sweet-and-sour-ribs-2.webp",ingredients:["猪肋排500g","冰糖20g","料酒1勺","生抽2勺","老抽半勺","香醋3勺","姜片3片","白芝麻"],steps:["排骨焯水洗净。","碗汁：1勺料酒、2勺生抽、3勺香醋、4勺清水、冰糖。","少油煎排骨金黄，加姜片倒碗汁、老抽。","中小火焖25分钟大火收汁，沿锅边淋1勺醋撒白芝麻。"]},
+{id:13,cat:"meat",name:"宫保鸡丁",img:"https://www.chinasichuanfood.com/wp-content/uploads/2018/10/kung-pao-chicken-8th.webp",ingredients:["鸡腿肉300g","花生米50g","干辣椒10个","花椒15粒","葱段2根","蒜3瓣","姜3片","生抽1勺","老抽半勺","香醋2勺","白糖2勺","淀粉1勺","料酒1勺"],steps:["鸡丁加料酒、生抽、淀粉腌15分钟。","碗汁：生抽、老抽、香醋、白糖、淀粉、2勺水。","滑炒鸡丁盛出，炸香花椒干辣椒加葱姜蒜。","倒鸡丁碗汁大火翻炒，关火加花生米。"]},
+{id:14,cat:"meat",name:"回锅肉",img:"https://www.chinasichuanfood.com/wp-content/uploads/2022/10/twice-cooked-pork-belly-17th.webp",ingredients:["带皮五花肉400g","青蒜苗4根","郫县豆瓣酱1.5勺","甜面酱1勺","豆豉10粒","姜片3片","料酒1勺","白糖半茶匙"],steps:["整块肉冷水煮至筷子能插透，捞出晾凉切薄片。","少油煸肉片至出油卷曲灯盏窝。","拨一边加豆瓣酱红油，加豆豉、甜面酱炒香混匀。","加白糖倒青蒜苗大火翻炒10秒。"]},
+{id:15,cat:"meat",name:"鱼香肉丝",img:"https://www.chinasichuanfood.com/wp-content/uploads/2022/01/Yu-Xiang-Pork-21.webp",ingredients:["猪里脊200g","泡椒3个","木耳丝50g","笋丝50g","胡萝卜丝30g","葱姜蒜末","生抽1勺","香醋2勺","白糖2勺","淀粉1勺","料酒1勺"],steps:["里脊丝加料酒、盐、淀粉腌10分钟。","碗汁：生抽、香醋、白糖、淀粉、2勺水。","滑炒肉丝盛出，炒香泡椒、葱姜蒜末。","倒配菜丝断生，加肉丝碗汁大火翻炒。"]},
+{id:16,cat:"meat",name:"可乐鸡翅",img:"https://thewoksoflife.com/wp-content/uploads/2016/08/coca-cola-chicken-wings-3.jpg",ingredients:["鸡中翅8个","可乐1罐","姜片3片","生抽2勺","老抽1勺","料酒1勺"],steps:["鸡翅划刀焯水洗净。","少油煎至两面金黄。","加姜片、料酒、生抽、老抽，倒可乐没过鸡翅。","中火焖15分钟大火收汁至浓稠。"]},
+{id:17,cat:"meat",name:"水煮牛肉",img:"https://thewoksoflife.com/wp-content/uploads/2016/06/sichuan-boiled-beef-42.jpg",ingredients:["牛里脊300g","豆芽/生菜200g","郫县豆瓣酱2勺","火锅底料1小块","辣椒面2勺","花椒面1勺","蒜末2勺","蛋清1个","淀粉2勺"],steps:["牛肉逆纹切片加料酒、盐、蛋清、淀粉腌20分钟。","底菜焯水铺碗底。","炒香豆瓣酱、火锅底料加水捞渣，放牛肉滑散烫30秒连汤倒碗中。","撒蒜末、辣椒面、花椒面泼热油。"]},
+{id:18,cat:"meat",name:"小炒黄牛肉",img:"https://www.chinasichuanfood.com/wp-content/uploads/2018/05/black-pepper-beef-14-scaled.webp",ingredients:["牛里脊250g","野山椒5个","小米辣3个","香菜梗3根","蒜3瓣","生抽1勺","蚝油1勺","老抽半勺","淀粉1勺"],steps:["牛肉逆纹切片加生抽、淀粉、油腌15分钟。","冒烟多油大火滑炒20秒盛出。","底油爆蒜末、辣椒圈加蚝油、老抽。","倒牛肉、香菜梗大火翻炒10秒出锅。"]},
+{id:19,cat:"meat",name:"梅菜扣肉",img:"https://www.chinasichuanfood.com/wp-content/uploads/2017/07/mei-cai-kou-rou-8-copy.jpg",ingredients:["带皮五花肉500g","梅干菜100g","老抽2勺","生抽2勺","蚝油1勺","白糖1勺","腐乳汁1勺","姜片5片","八角1个"],steps:["五花肉整块煮透趁热抹老抽晾干，炸至表皮起泡切片。","加调料腌20分钟。","梅干菜泡发炒干，加腌肉汁拌匀。","肉片皮朝下码碗铺梅干菜，蒸2小时倒扣。"]},
+{id:20,cat:"meat",name:"京酱肉丝",img:"https://thewoksoflife.com/wp-content/uploads/2016/04/pork-stir-fry-4.jpg",ingredients:["猪里脊300g","甜面酱3勺","香油1勺","白糖1勺","料酒1勺","淀粉1勺","蛋清1个","豆腐皮2张","大葱白2根"],steps:["里脊丝加料酒、蛋清、淀粉腌15分钟，葱白丝泡冰水。","甜面酱加香油、白糖澥开。","滑炒肉丝盛出，小火炒甜面酱至冒泡。","倒肉丝裹满酱汁，盛在葱丝豆腐皮上卷食。"]},
+// 🐟 海鲜类
+{id:21,cat:"seafood",name:"清蒸鲈鱼",img:"https://www.chinasichuanfood.com/wp-content/uploads/2019/09/steamed-fish-with-chili-sauce-2.jpg",ingredients:["鲈鱼1条约500g","葱丝姜丝各20g","蒸鱼豉油3勺","料酒1勺","食用油2勺"],steps:["鲈鱼划刀抹料酒盐腌10分钟，盘底垫姜片。","水开大火蒸8-10分钟，虚蒸2分钟。","倒腥水铺新葱姜丝，淋蒸鱼豉油泼热油。"]},
+{id:22,cat:"seafood",name:"红烧鱼块",img:"https://thewoksoflife.com/wp-content/uploads/2015/02/chinese-braised-fish-10.jpg",ingredients:["草鱼/鲤鱼500g","姜片5片","蒜4瓣","葱段3根","豆瓣酱1勺","生抽2勺","老抽1勺","料酒2勺","白糖1茶匙"],steps:["鱼块擦干抹盐料酒腌10分钟。","姜擦锅底中火煎至金黄翻面。","加葱姜蒜豆瓣酱炒香，淋料酒、生抽、老抽、白糖加热水焖10分钟。","大火收汁。"]},
+{id:23,cat:"seafood",name:"蒜蓉虾",img:"https://thewoksoflife.com/wp-content/uploads/2022/01/chili-garlic-shrimp-17.jpg",ingredients:["大虾500g","蒜1整头","粉丝1把","生抽2勺","蚝油1勺","白糖半茶匙","小葱"],steps:["粉丝泡软，虾开背去虾线摆盘铺粉丝。","蒜末一半炸金黄与生蒜混合加生抽、蚝油、白糖。","蒜蓉铺粉丝上蒸5-6分钟。","撒葱花淋热油。"]},
+{id:24,cat:"seafood",name:"酸菜鱼",img:"https://www.chinasichuanfood.com/wp-content/uploads/2021/07/suan-cai-yu-26-1.webp",ingredients:["草鱼1条","酸菜200g","泡椒5个","野山椒5个","蒜4瓣","姜4片","花椒1勺","干辣椒段1勺","蛋清1个","淀粉2勺","白胡椒粉1茶匙"],steps:["鱼骨鱼肉分离，鱼肉片薄片加盐、胡椒粉、蛋清、淀粉腌15分钟。","炒香酸菜泡椒，加鱼骨煎黄加开水煮10分钟捞出垫碗底。","汤调味关火放鱼片烫30秒倒碗中。","撒蒜末、花椒、干辣椒泼热油。"]},
+{id:25,cat:"seafood",name:"蒜蓉粉丝蒸扇贝",img:"https://www.chinasichuanfood.com/wp-content/uploads/2014/04/steamed-scallop-15th.jpg",ingredients:["扇贝8个","龙口粉丝1把","蒜1头","生抽2勺","蚝油1勺","白糖半茶匙","葱花"],steps:["粉丝泡软，扇贝处理干净摆盘铺粉丝。","蒜末一半炸金黄与生蒜混合加生抽、蚝油、白糖。","铺粉丝上蒸5-6分钟。","撒葱花淋热油。"]},
+{id:26,cat:"seafood",name:"鲫鱼豆腐汤",img:"https://thewoksoflife.com/wp-content/uploads/2022/11/milky-Chinese-fish-soup-11.jpg",ingredients:["鲫鱼1条","嫩豆腐1块","姜片4片","葱段2根","料酒1勺","盐1茶匙","白胡椒粉少许"],steps:["鲫鱼擦干，豆腐切块。","姜擦锅底煎鱼两面金黄。","加足量开水（必须开水）加姜片料酒大火煮10分钟至汤白。","放豆腐小火炖15分钟，加盐、白胡椒粉、葱段。"]},
+// 🍜 主食汤羹类
+{id:27,cat:"staple",name:"蛋炒饭",img:"https://thewoksoflife.com/wp-content/uploads/2015/12/egg-fried-rice-10.jpg",ingredients:["隔夜米饭1碗","鸡蛋2个","火腿丁30g","虾仁30g","青豆20g","玉米粒20g","胡萝卜丁20g","葱花","盐1茶匙"],steps:["虾仁、青豆、玉米、胡萝卜焯水。","多油炒鸡蛋碎盛出，少油炒火腿丁配菜。","倒米饭大火翻炒至粒粒分明，加鸡蛋碎、盐、葱花。"]},
+{id:28,cat:"staple",name:"炸酱面",img:"https://thewoksoflife.com/wp-content/uploads/2024/02/zhajiang-mian-fried-sauce-noodles-15.jpg",ingredients:["手擀面/挂面","猪肉末200g","甜面酱3勺","黄豆酱1勺","黄瓜","豆芽","胡萝卜","葱姜蒜"],steps:["黄瓜切丝，豆芽焯水，胡萝卜切丝。","少油炒散肉末加葱姜蒜。","加甜面酱、黄豆酱小火炒5分钟加少许水。","面条煮熟铺菜码浇炸酱拌匀。"]},
+{id:29,cat:"staple",name:"葱油拌面",img:"https://www.chinasichuanfood.com/wp-content/uploads/2016/06/scallion-oil-noodles-8.jpg",ingredients:["细面条150g","小葱6根","生抽3勺","老抽1勺","白糖1勺","食用油4勺"],steps:["小葱切段分葱白葱绿。冷油放葱段小火炸至焦黄酥脆捞出。","关火趁热倒生抽、老抽、白糖搅匀成葱油汁。","面条煮熟淋葱油汁放炸葱段。"]},
+{id:30,cat:"staple",name:"水饺",img:"https://thewoksoflife.com/wp-content/uploads/2018/02/pork-fish-dumplings-7.jpg",ingredients:["饺子皮","猪肉末300g","白菜/韭菜","姜","生抽","香油","盐","醋"],steps:["白菜剁碎挤水与肉末加姜末、生抽、香油、盐搅上劲。","包入皮中捏紧。","水开下饺子轻推，煮开加冷水重复三次至浮起。","蘸醋食用。"]},
+{id:31,cat:"staple",name:"酸辣粉",img:"https://www.chinasichuanfood.com/wp-content/uploads/2014/02/suan-la-fen-7-copy.jpg",ingredients:["红薯粉1把","花生米20g","榨菜碎1勺","香菜葱花","蒜末1勺","辣椒面1勺","白芝麻1勺","生抽2勺","陈醋3勺","白糖半茶匙","花椒粉半茶匙"],steps:["红薯粉泡软，花生米炸脆。","碗底放蒜末、辣椒面、白芝麻淋热油，加生抽、陈醋、白糖、花椒粉、榨菜碎。","水开煮粉至透明捞入碗中舀汤。","撒花生、香菜、葱花。"]},
+{id:32,cat:"staple",name:"紫菜蛋花汤",img:"https://thewoksoflife.com/wp-content/uploads/2019/05/egg-drop-soup-4.jpg",ingredients:["紫菜5g","鸡蛋1个","虾皮1勺","香油少许","盐适量","葱花香菜"],steps:["紫菜撕碎，鸡蛋打散。","水开放紫菜、虾皮煮1分钟。","关火蛋液沿筷子淋入静置5秒轻推动。","加盐淋香油撒葱花香菜。"]},
+{id:33,cat:"staple",name:"冬瓜排骨汤",img:"https://thewoksoflife.com/wp-content/uploads/2023/07/pork-winter-melon-soup-9.jpg",ingredients:["排骨400g","冬瓜500g","姜片4片","葱段2根","料酒1勺","盐1茶匙","枸杞少许"],steps:["排骨焯水。","砂锅加热水放排骨、姜片、葱段、料酒小火炖40分钟。","冬瓜切块放入炖15分钟至透明。","加盐撒枸杞。"]},
+{id:34,cat:"staple",name:"西红柿牛腩汤",img:"https://www.chinasichuanfood.com/wp-content/uploads/2026/03/Pork-and-Tomato-Stir-Fry-16.webp",ingredients:["牛腩500g","番茄3个","姜片5片","葱段3根","八角1个","香叶2片","番茄酱2勺","盐1茶匙","料酒2勺"],steps:["牛腩焯水，番茄去皮切块。","炒香一半番茄加番茄酱。","放牛腩、姜片、葱段、香料加开水、料酒。","高压锅压30分钟，加剩余番茄煮10分钟加盐。"]}
+];
+
+const catIcons={veg:"🥬",meat:"🥩",seafood:"🐟",staple:"🍜"};
+const catNames={all:"全部",veg:"素菜",meat:"肉类",seafood:"海鲜",staple:"主食汤羹"};
+const weekNames=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+// Card tags
+const cardTags={1:"🌶️ 酸辣",2:"🔥 热门",3:"🌿 清淡",4:"🔥 经典",5:"🔥 国民菜",6:"🌶️🌶️🌶️ 麻辣",7:"🌶️ 微辣",8:"🆕 健康",9:"🌿 养生",10:"🌶️ 开胃",11:"🔥 招牌",12:"👨‍🍳 推荐",13:"🔥 热门",14:"🔥 经典",15:"🌶️🌶️ 中辣",16:"🆕 简单",17:"🌶️🌶️🌶️ 重辣",18:"🔥 湘菜",19:"👨‍🍳 宴客",20:"👨‍🍳 推荐",21:"🐟 清蒸",22:"🐟 家常",23:"🦐 蒜香",24:"🌶️🌶️ 酸辣",25:"🦐 鲜香",26:"🐟 滋补",27:"🔥 人气",28:"🍜 北方",29:"🆕 简单",30:"🥟 手工",31:"🌶️🌶️ 酸辣",32:"🌿 快手",33:"🍲 慢炖",34:"🍲 滋补"};
+const tagClass={};
+
+let selected=new Set(JSON.parse(localStorage.getItem("menu_selected")||"[]"));
+let currentCat="all";
+
+function saveSel(){localStorage.setItem("menu_selected",JSON.stringify([...selected]))}
+
+function updateBadge(){
+  const b=document.getElementById("planBadge");
+  b.textContent=selected.size;
+  b.classList.toggle("empty",selected.size===0);
+}
+
+function renderGrid(){
+  const g=document.getElementById("grid");
+  const filtered=currentCat==="all"?dishes:dishes.filter(d=>d.cat===currentCat);
+  g.innerHTML=filtered.map(d=>{
+    const isSel=selected.has(d.id);
+    const t=cardTags[d.id]||"";
+    const tagCls=t.includes("招牌")||t.includes("经典")||t.includes("热门")||t.includes("人气")?"card-tag-hot":t.includes("推荐")||t.includes("宴客")?"card-tag-chef":t.includes("新")?"card-tag-new":"card-tag-hot";
+    return`<div class="card">
+      <div class="card-img-wrap">
+        ${t?`<span class="card-tag ${tagCls}">${t}</span>`:""}
+        <img class="card-img" src="${d.img}" alt="${d.name}" loading="lazy" onerror="this.style.background='#e8ddd0'">
+      </div>
+      <div class="card-body">
+        <div class="card-name">${d.name}</div>
+        <div class="card-tags">${d.ingredients.slice(0,3).map(t=>`<span class="tag">${t}</span>`).join("")}${d.ingredients.length>3?`<span class="tag">+${d.ingredients.length-3}</span>`:""}</div>
+        <button class="btn-recipe" onclick="toggleRecipe(${d.id})">📋 看做法</button>
+        <div class="recipe-box" id="recipe-${d.id}"><ol>${d.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>
+        <button class="btn-select ${isSel?"selected":""}" onclick="toggleSel(${d.id})">${isSel?"✅ 已选中":"📝 加入计划"}</button>
+      </div>
+    </div>`}).join("");
+  updateBadge();
+}
+
+function toggleRecipe(id){
+  const box=document.getElementById("recipe-"+id);
+  const btn=box.previousElementSibling;
+  box.classList.toggle("open");
+  btn.classList.toggle("open");
+  btn.innerHTML=box.classList.contains("open")?"📝 收起做法":"📋 看做法";
+}
+
+function toggleSel(id){
+  if(selected.has(id))selected.delete(id); else selected.add(id);
+  saveSel();
+  renderGrid();
+  showToast(selected.has(id)?"已加入计划":"已移除");
+}
+
+// Plan Panel
+function openPlan(){
+  const body=document.getElementById("planBody");
+  const selDishes=dishes.filter(d=>selected.has(d.id));
+  if(!selDishes.length){body.innerHTML='<div class="plan-empty">🍽️ 还没选菜<br>点击卡片上的「📝 加入计划」开始选菜</div>';showPanel();return}
+  const allIng=[];selDishes.forEach(d=>d.ingredients.forEach(i=>allIng.push(i)));
+  const seen=new Set();const unique=[];
+  allIng.forEach(i=>{const key=i.replace(/[0-9.]+(g|kg|ml|勺|茶匙|个|根|颗|头|把|条|块|片|粒|朵|罐|小块|少许|适量)/g,"").trim().slice(0,6);if(!seen.has(key)){seen.add(key);unique.push(i)}});
+  body.innerHTML=`
+    <div class="plan-section">
+      <h4>🍽️ 已选 ${selDishes.length} 道菜</h4>
+      ${selDishes.map(d=>`<div class="plan-dish">
+        <div><div class="plan-dish-name">${catIcons[d.cat]||"🍽️"} ${d.name}</div><div class="plan-dish-cat">${catNames[d.cat]}</div></div>
+        <button class="btn-remove" onclick="removePlan(${d.id})">✕</button>
+      </div>`).join("")}
+    </div>
+    <div class="plan-section">
+      <h4>🛒 采购清单（${unique.length}项）</h4>
+      <div class="shop-list"><div class="items">${unique.map(i=>`<span class="shop-item">${i}</span>`).join("")}</div></div>
+    </div>
+    <button class="plan-confirm" onclick="confirmPlan()">✅ 确认今日菜单</button>`;
+  showPanel();
+}
+function removePlan(id){selected.delete(id);saveSel();openPlan();renderGrid()}
+function showPanel(){document.getElementById("overlay").classList.add("show");document.getElementById("planPanel").classList.add("show");document.body.style.overflow="hidden"}
+function closePlan(){document.getElementById("overlay").classList.remove("show");document.getElementById("planPanel").classList.remove("show");document.body.style.overflow=""}
+
+function confirmPlan(){
+  const selDishes=dishes.filter(d=>selected.has(d.id));
+  if(!selDishes.length)return;
+  const now=new Date();
+  const dateStr=now.getFullYear()+"年"+String(now.getMonth()+1).padStart(2,"0")+"月"+String(now.getDate()).padStart(2,"0")+"日";
+  const weekday=weekNames[now.getDay()];
+  const record={date:dateStr,weekday:weekday,ts:now.getTime(),dishes:selDishes.map(d=>({name:d.name,cat:d.cat,ingredients:d.ingredients,steps:d.steps}))};
+  let history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  history.unshift(record);if(history.length>20)history=history.slice(0,20);
+  localStorage.setItem("menu_history",JSON.stringify(history));
+  selected.clear();saveSel();
+  closePlan();showToast("🎉 今日菜单已确认！");
+  renderToday();renderHistory();renderGrid();
+  setTimeout(()=>document.getElementById("todayArea").scrollIntoView({behavior:"smooth",block:"start"}),300);
+}
+
+function renderToday(){
+  const area=document.getElementById("todayArea");
+  const history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  if(!history.length){area.innerHTML="";return}
+  const today=history[0];
+  const dishList=today.dishes.map(d=>typeof d==="string"?{name:d,ingredients:[],steps:[]}:d);
+  area.innerHTML=`<div class="today-menu">
+    <div class="today-header">
+      <div><h3>📋 今日菜单</h3><div class="date">${today.date} ${today.weekday||""}</div></div>
+      <div class="badge">共 ${dishList.length} 道菜</div>
+    </div>
+    <div class="today-body">
+      ${dishList.map(d=>`
+        <div class="today-dish">
+          <div class="today-dish-name">🍽️ ${d.name}</div>
+          ${d.ingredients&&d.ingredients.length?`<div class="today-dish-ings">${d.ingredients.map(i=>`<span class="today-ing-tag">${i}</span>`).join("")}</div>`:""}
+          ${d.steps&&d.steps.length?`<div class="today-dish-steps"><div class="today-steps-title">📋 做法：</div><ol>${d.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>`:""}
+        </div>`).join("")}
+    </div>
+    <div class="today-footer"><button class="btn-select" style="width:auto;padding:6px 18px;font-size:0.8em" onclick="copyShopping('${today.date}')">📋 复制采购清单</button></div>
+  </div>`;
+}
+
+function copyShopping(dateStr){
+  const history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  const plan=history.find(h=>h.date===dateStr);if(!plan)return;
+  const dishList=plan.dishes.map(d=>typeof d==="string"?{name:d,ingredients:[]}:d);
+  const allIngredients=[];const seen=new Set();
+  dishList.forEach(d=>(d.ingredients||[]).forEach(i=>{if(!seen.has(i)){seen.add(i);allIngredients.push(i)}}));
+  const text=`📋 ${plan.date} ${plan.weekday||""} 采购清单\n\n`+dishList.map(d=>`${d.name}\n  食材：${(d.ingredients||[]).join("、")}`).join("\n\n")+`\n\n🛒 全部食材：\n${allIngredients.join("、")}`;
+  if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>showToast("📋 已复制")).catch(()=>{});
+  else{const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);showToast("📋 已复制")}
+}
+
+function renderHistory(){
+  const area=document.getElementById("historyArea");
+  const history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  if(history.length<=1){area.innerHTML="";return}
+  area.innerHTML=`<div class="history-section"><h4>📖 历史菜单</h4>${history.slice(1,11).map((h,i)=>`
+    <div class="history-card" onclick="showHistory(${i+1})">
+      <button class="hist-del" onclick="event.stopPropagation();delHistory(${i+1})">✕</button>
+      <div class="history-card"><div class="hist-date">${h.date} <span class="hist-weekday">${h.weekday||""}</span></div>
+      <div class="hist-tags">${h.dishes.map(n=>`<span class="hist-tag">${typeof n==="string"?n:n.name}</span>`).join("")}</div></div>
+    </div>`).join("")}</div>`;
+}
+function showHistory(idx){
+  const history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  if(!history[idx])return;
+  const area=document.getElementById("todayArea");
+  const today=history[idx];
+  const dishList=today.dishes.map(d=>typeof d==="string"?{name:d,ingredients:[],steps:[]}:d);
+  area.innerHTML=`<div class="today-menu">
+    <div class="today-header">
+      <div><h3>📋 ${today.date}</h3><div class="date">${today.weekday||""}</div></div>
+      <div class="badge">共 ${dishList.length} 道菜</div>
+    </div>
+    <div class="today-body">
+      ${dishList.map(d=>`<div class="today-dish">
+        <div class="today-dish-name">🍽️ ${d.name}</div>
+        ${d.ingredients&&d.ingredients.length?`<div class="today-dish-ings">${d.ingredients.map(i=>`<span class="today-ing-tag">${i}</span>`).join("")}</div>`:""}
+        ${d.steps&&d.steps.length?`<div class="today-dish-steps"><div class="today-steps-title">📋 做法：</div><ol>${d.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div>`:""}
+      </div>`).join("")}
+    </div>
+  </div>`;
+  area.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function delHistory(idx){
+  let history=JSON.parse(localStorage.getItem("menu_history")||"[]");
+  history.splice(idx,1);localStorage.setItem("menu_history",JSON.stringify(history));
+  renderToday();renderHistory();
+}
+
+function showToast(msg){
+  const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),1600);
+}
+
+// Category tabs
+document.querySelectorAll(".cat-tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll(".cat-tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");currentCat=tab.dataset.cat;renderGrid();
+  });
+});
+
+// Init
+renderToday();renderHistory();renderGrid();
+</script>
+</body>
+</html>
